@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐶 강아지 분양소</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #faf8f5; min-height: 100vh; }
+.header { background: linear-gradient(135deg, #5d4037, #8d6e63); color: white; padding: 28px 20px 24px; text-align: center; }
+.header h1 { font-size: 2.2rem; margin-bottom: 4px; }
+.header p { font-size: 1rem; opacity: 0.85; }
+.header .sub { font-size: 0.85rem; opacity: 0.6; margin-top: 8px; }
+.nav { background: #6d4c41; display: flex; justify-content: center; gap: 4px; padding: 8px 16px; flex-wrap: wrap; }
+.nav a { color: #efebe9; text-decoration: none; padding: 6px 18px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; transition: 0.2s; }
+.nav a:hover { background: rgba(255,255,255,0.15); }
+.section { max-width: 1100px; margin: 0 auto; padding: 36px 20px; }
+.section-title { font-size: 1.5rem; color: #4e342e; margin-bottom: 20px; text-align: center; }
+.section-desc { text-align: center; color: #8d6e63; margin-bottom: 28px; font-size: 0.95rem; }
+.dog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.dog-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); transition: 0.3s; cursor: default; }
+.dog-card:hover { transform: translateY(-6px); box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+.dog-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+.dog-card-body { padding: 16px; }
+.dog-card-body h3 { font-size: 1.1rem; color: #3e2723; margin-bottom: 4px; }
+.dog-card-body .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; margin-bottom: 8px; }
+.tag.girl { background: #fce4ec; color: #c2185b; }
+.tag.boy { background: #e3f2fd; color: #1565c0; }
+.dog-card-body p { font-size: 0.85rem; color: #8d6e63; margin-bottom: 4px; }
+.dog-card-body .adopt-btn { margin-top: 10px; width: 100%; padding: 8px; border: none; border-radius: 8px; background: #8d6e63; color: white; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+.dog-card-body .adopt-btn:hover { background: #5d4037; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+.modal-overlay.show { display: flex; }
+.modal { background: white; border-radius: 20px; padding: 32px; max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: popIn 0.3s ease-out; }
+@keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.modal h2 { font-size: 1.5rem; color: #3e2723; margin-bottom: 4px; }
+.modal .modal-sub { color: #8d6e63; font-size: 0.9rem; margin-bottom: 20px; }
+.modal label { display: block; font-size: 0.85rem; color: #5d4037; font-weight: 600; margin-bottom: 4px; margin-top: 12px; }
+.modal input, .modal textarea, .modal select { width: 100%; padding: 10px 14px; border: 2px solid #d7ccc8; border-radius: 8px; font-size: 0.95rem; transition: 0.2s; font-family: inherit; }
+.modal input:focus, .modal textarea:focus, .modal select:focus { outline: none; border-color: #8d6e63; }
+.modal textarea { height: 70px; resize: vertical; }
+.modal .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+.modal .btn-row button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+.modal .btn-cancel { background: #e0e0e0; color: #555; }
+.modal .btn-cancel:hover { background: #ccc; }
+.modal .btn-submit { background: #8d6e63; color: white; }
+.modal .btn-submit:hover { background: #5d4037; }
+
+.success-overlay { position: fixed; inset: 0; z-index: 1500; display: none; background: linear-gradient(180deg, #1a0030, #ff6f00, #1a0030); background-size: 400% 400%; animation: bgMove 2s ease infinite; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.success-overlay.show { display: flex; }
+@keyframes bgMove { 0%{background-position:0% 0%} 50%{background-position:100% 100%} 100%{background-position:0% 0%} }
+.success-overlay .big-text { font-size: 3rem; font-weight: 900; color: #ffeb3b; text-shadow: 0 0 40px rgba(255,235,59,0.8), 0 0 80px rgba(255,235,59,0.4); animation: textPop 0.5s ease-out; z-index: 10; margin-bottom: 8px; }
+@keyframes textPop { 0% { transform: scale(0); opacity: 0; } 50% { transform: scale(1.3); } 100% { transform: scale(1); opacity: 1; } }
+.success-overlay .sub-text { font-size: 1.5rem; color: #fff; font-weight: 700; z-index: 10; margin-bottom: 16px; text-shadow: 0 0 20px rgba(255,255,255,0.5); animation: fadeUp 0.8s ease-out 0.3s both; }
+@keyframes fadeUp { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.success-overlay .run-text { font-size: 1.8rem; color: #ff9800; font-weight: 800; z-index: 10; margin-bottom: 24px; text-shadow: 0 0 30px rgba(255,152,0,0.8); }
+.dog-run-container { position: relative; width: 300px; height: 300px; z-index: 10; margin-bottom: 20px; }
+.dog-run-container img { position: absolute; width: 100%; height: 100%; object-fit: contain; animation: runToMe 2s ease-out forwards; filter: drop-shadow(0 0 40px rgba(255,200,0,0.6)); }
+@keyframes runToMe { 0% { transform: scale(0.1) translateY(200px); opacity: 0; } 30% { transform: scale(0.3) translateY(100px) rotate(-5deg); opacity: 0.5; } 60% { transform: scale(0.7) translateY(30px) rotate(3deg); opacity: 0.9; } 100% { transform: scale(1.3) translateY(-20px) rotate(0deg); opacity: 1; } }
+
+/* FIST */
+.fist-container {
+  position: fixed; inset: 0; z-index: 1550; pointer-events: none;
+  display: none; align-items: center; justify-content: center;
+}
+.fist-container.show { display: flex; }
+.fist {
+  width: 100px; height: 120px; position: relative;
+  transform: scale(0.1); opacity: 0;
+}
+.fist.punch {
+  animation: fistPunch 0.6s ease-out forwards;
+}
+@keyframes fistPunch {
+  0% { transform: scale(0.1) rotate(-10deg); opacity: 0; }
+  20% { transform: scale(0.5) rotate(-5deg); opacity: 0.8; }
+  60% { transform: scale(3) rotate(0deg); opacity: 1; }
+  80% { transform: scale(3.5) rotate(2deg); opacity: 1; }
+  100% { transform: scale(3) rotate(0deg); opacity: 0.9; }
+}
+/* Fist drawing */
+.fist-palm {
+  position: absolute; width: 70%; height: 55%; background: #f5a623;
+  border-radius: 50% 50% 40% 40%; bottom: 5%; left: 15%;
+  box-shadow: inset -8px -8px 0 rgba(0,0,0,0.15);
+}
+.fist-thumb {
+  position: absolute; width: 25%; height: 35%; background: #f5a623;
+  border-radius: 40%; top: 10%; left: 5%;
+  transform: rotate(-15deg);
+  box-shadow: inset -4px -4px 0 rgba(0,0,0,0.15);
+}
+.fist-finger {
+  position: absolute; width: 22%; height: 45%; background: #f5a623;
+  border-radius: 40% 40% 30% 30%; top: -5%;
+  box-shadow: inset -4px -4px 0 rgba(0,0,0,0.15);
+}
+.fist-finger:nth-child(2) { left: 22%; transform: rotate(5deg); height: 48%; }
+.fist-finger:nth-child(3) { left: 40%; transform: rotate(3deg); height: 50%; }
+.fist-finger:nth-child(4) { left: 56%; transform: rotate(-3deg); height: 46%; }
+.fist-finger:nth-child(5) { left: 72%; transform: rotate(-8deg); height: 42%; }
+
+/* Impact crack */
+.impact-crack {
+  position: fixed; inset: 0; z-index: 1540; pointer-events: none;
+  opacity: 0; display: none;
+}
+.impact-crack.show { display: block; animation: crackAppear 0.5s ease-out forwards; }
+@keyframes crackAppear { 0% { opacity: 0; } 30% { opacity: 0.8; } 100% { opacity: 0; } }
+
+/* Hit flash */
+.hit-flash { position: fixed; inset: 0; z-index: 1530; background: white; opacity: 0; pointer-events: none; }
+.hit-flash.active { animation: hitFlashAnim 0.25s ease-out; }
+@keyframes hitFlashAnim { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+.dog-hit-text { position: fixed; top: 65%; left: 50%; transform: translate(-50%,-50%); z-index: 1560; font-size: 2.5rem; font-weight: 900; color: #f44336; text-shadow: 0 0 40px rgba(244,67,54,0.8), 0 0 80px rgba(244,67,54,0.4); opacity: 0; text-align: center; line-height: 1.4; pointer-events: none; }
+.dog-hit-text.show { animation: hitTextAnim 3.5s ease-out forwards; }
+@keyframes hitTextAnim { 0% { opacity: 0; transform: translate(-50%,-50%) scale(0.5); } 10% { opacity: 1; transform: translate(-50%,-50%) scale(1.2); } 35% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-40%) scale(0.8); } }
+
+.shake-screen { animation: shakeScreen 0.4s; }
+@keyframes shakeScreen { 0%,100% { transform: translate(0); } 20% { transform: translate(-12px, 6px); } 40% { transform: translate(12px, -6px); } 60% { transform: translate(-6px, 12px); } 80% { transform: translate(6px, -12px); } }
+
+.heart { position: fixed; z-index: 9; pointer-events: none; font-size: 1.5rem; animation: heartFloat 2s ease-out forwards; }
+@keyframes heartFloat { 0% { transform: translateY(0) scale(0); opacity: 1; } 100% { transform: translateY(-200px) scale(1.5); opacity: 0; } }
+
+.back-btn { padding: 12px 36px; border: none; border-radius: 50px; background: linear-gradient(135deg, #ff9800, #f44336); color: white; font-size: 1.1rem; font-weight: 700; cursor: pointer; box-shadow: 0 0 30px rgba(255,152,0,0.5); z-index: 10; transition: 0.2s; margin-top: 20px; }
+.back-btn:hover { transform: scale(1.1); }
+
+.footer { text-align: center; padding: 24px; color: #bcaaa4; font-size: 0.85rem; border-top: 1px solid #efebe9; margin-top: 20px; }
+.benefits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.benefit-card { background: white; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.benefit-card .icon { font-size: 2rem; margin-bottom: 8px; }
+.benefit-card h4 { color: #4e342e; margin-bottom: 4px; font-size: 1rem; }
+.benefit-card p { color: #8d6e63; font-size: 0.85rem; }
+.steps { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.step { text-align: center; flex: 1; min-width: 140px; max-width: 200px; }
+.step .num { width: 40px; height: 40px; border-radius: 50%; background: #8d6e63; color: white; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 8px; }
+.step h4 { color: #4e342e; margin-bottom: 4px; }
+.step p { color: #8d6e63; font-size: 0.85rem; }
+.bg-cream { background: #f5f0eb; border-radius: 20px; padding: 36px 20px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🐶 강아지 분양소</h1>
+  <p>새로운 가족을 기다리는 강아지들을 만나보세요</p>
+  <div class="sub">🏠 사랑과 책임으로 평생을 함께해 주세요</div>
+</div>
+<div class="nav">
+  <a href="#dogs">🐕 분양 강아지</a>
+  <a href="#process">📋 분양 절차</a>
+  <a href="#benefits">🎁 혜택</a>
+  <a href="#about">💌 소개</a>
+</div>
+<div class="section" id="dogs">
+  <h2 class="section-title">🐾 분양 받을 수 있는 강아지들</h2>
+  <p class="section-desc">각 강아지의 사진을 클릭하면 자세한 정보를 볼 수 있습니다</p>
+  <div class="dog-grid" id="dogGrid"></div>
+</div>
+<div class="section" id="process">
+  <div class="bg-cream">
+    <h2 class="section-title">📋 분양 절차</h2>
+    <p class="section-desc">간단한 절차로 새로운 가족을 만날 수 있습니다</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h4>강아지 선택</h4><p>원하는 강아지를 찾아보세요</p></div>
+      <div class="step"><div class="num">2</div><h4>분양 신청</h4><p>아무 내용이나 적으세요</p></div>
+      <div class="step"><div class="num">3</div><h4>주먹질</h4><p>👊 강아지가 주먹을...</p></div>
+      <div class="step"><div class="num">4</div><h4>나가!</h4><p>🐕 "나가!"</p></div>
+    </div>
+  </div>
+</div>
+<div class="section" id="benefits">
+  <h2 class="section-title">🎁 분양 혜택</h2>
+  <p class="section-desc">책임감 있는 분양을 위한 다양한 혜택을 제공합니다</p>
+  <div class="benefits-grid">
+    <div class="benefit-card"><div class="icon">💉</div><h4>기초 접종 완료</h4><p>모든 강아지는 기본 예방 접종이 완료된 상태입니다</p></div>
+    <div class="benefit-card"><div class="icon">🩺</div><h4>건강 검진</h4><p>수의사 정기 검진으로 건강 상태를 확인했습니다</p></div>
+    <div class="benefit-card"><div class="icon">👊</div><h4>주먹 특화</h4><p>진짜 주먹으로 후려갈깁니다</p></div>
+    <div class="benefit-card"><div class="icon">🚶</div><h4>무심코 떠남</h4><p>"나가!" 시크하게 퇴장</p></div>
+  </div>
+</div>
+<div class="section" id="about">
+  <div class="bg-cream" style="text-align:center;">
+    <h2 class="section-title">💌 우리 분양소를 소개합니다</h2>
+    <p style="color:#6d4c41; max-width:600px; margin:0 auto; line-height:1.8; font-size:0.95rem;">
+      저희 강아지 분양소는 모든 생명을 소중히 여깁니다.<br>
+      각 강아지의 성격과 특징을 고려하여 가장 알맞은 가정으로 분양하고 있습니다.<br>
+      단순한 분양이 아닌, 평생의 가족을 찾아드리는 것이 저희의 사명입니다.<br><br>
+      🐾 단, 강아지가 화나면 진짜 주먹으로 칠 수 있습니다. 양해 부탁드립니다.
+    </p>
+  </div>
+</div>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">📝 분양 신청</h2>
+    <p class="modal-sub" id="modalSub">강아지 이름을 선택해주세요</p>
+    <form id="adoptForm" onsubmit="submitAdopt(event)">
+      <label>강아지</label>
+      <select id="dogSelect" required></select>
+      <label>이름</label><input type="text" id="userName" required placeholder="아무거나">
+      <label>연락처</label><input type="tel" id="userPhone" required placeholder="010-0000-0000">
+      <label>이메일</label><input type="email" id="userEmail" placeholder="선택사항">
+      <label>거주지</label><input type="text" id="userAddr" required placeholder="아무 주소나">
+      <label>하고 싶은 말</label><textarea id="userMsg" placeholder="아무 말이나"></textarea>
+      <div class="btn-row">
+        <button type="button" class="btn-cancel" onclick="closeModal()">취소</button>
+        <button type="submit" class="btn-submit">분양 신청하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="success-overlay" id="successOverlay">
+  <div class="hit-flash" id="hitFlash"></div>
+  <div class="fist-container" id="fistContainer">
+    <div class="fist" id="fist">
+      <div class="fist-finger"></div>
+      <div class="fist-finger"></div>
+      <div class="fist-finger"></div>
+      <div class="fist-finger"></div>
+      <div class="fist-thumb"></div>
+      <div class="fist-palm"></div>
+    </div>
+  </div>
+  <div class="dog-hit-text" id="hitText"></div>
+  <div class="big-text">🎉 분양 성공!</div>
+  <div class="sub-text" id="successDogName">🐶 강아지</div>
+  <div class="run-text" id="runText">🏃‍♂️💨 달려온다!</div>
+  <div class="dog-run-container"><img id="runningDogImg" src="" alt="강아지"></div>
+  <button class="back-btn" id="backBtn" onclick="closeSuccess()" style="display:none;">🏠 처음으로</button>
+</div>
+
+<div class="footer">
+  <p>🐶 강아지 분양소 | 책임과 사랑으로 함께합니다</p>
+  <p style="margin-top:4px;">ⓒ 2026 Dog Adoption Center. All rights reserved.</p>
+</div>
+
+<script>
+const DOGS = [
+  { file: '들판을 뛰는 강쥐.jfif', name: '들판을 뛰는 강쥐', gender: '♂️', tag: 'boy', age: '1살', weight: '5kg', personality: '활발하고 밖에서 노는 것을 좋아해요' },
+  { file: '메롱 강쥐.jfif', name: '메롱 강쥐', gender: '♀️', tag: 'girl', age: '2살', weight: '4kg', personality: '장난기 가득, 메롱하는 걸 좋아해요' },
+  { file: '어리둥절 강쥐.jfif', name: '어리둥절 강쥐', gender: '♂️', tag: 'boy', age: '3살', weight: '6kg', personality: '순하고 조용하며 가끔 헤매요' },
+  { file: '이불 강쥐.jfif', name: '이불 강쥐', gender: '♀️', tag: 'girl', age: '1살', weight: '4.5kg', personality: '이불 속에 숨는 걸 좋아하는 애착 강아지' },
+];
+function renderDogs() {
+  const grid = document.getElementById('dogGrid');
+  DOGS.forEach((dog, idx) => {
+    const card = document.createElement('div');
+    card.className = 'dog-card';
+    card.innerHTML = `<img src="${dog.file}" alt="${dog.name}"><div class="dog-card-body"><div style="display:flex;justify-content:space-between;align-items:center;"><h3>${dog.name}</h3><span class="tag ${dog.tag}">${dog.gender} ${dog.age}</span></div><p>❤️ ${dog.personality}</p><p>⚖️ ${dog.weight} | 🐶 ${dog.age}</p><button class="adopt-btn" onclick="openModal(${idx})">📩 분양 신청하기</button></div></div>`;
+    grid.appendChild(card);
+  });
+}
+function openModal(idx) {
+  document.getElementById('modalTitle').textContent = `📝 ${DOGS[idx].name} 분양 신청`;
+  document.getElementById('dogSelect').innerHTML = DOGS.map((d, i) => `<option value="${d.name}" ${i === idx ? 'selected' : ''}>${d.name} (${d.gender} ${d.age})</option>`).join('');
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+function submitAdopt(e) {
+  e.preventDefault();
+  const dogName = document.getElementById('dogSelect').value;
+  closeModal();
+  document.getElementById('adoptForm').reset();
+  showHit(dogName);
+}
+function showHit(dogName) {
+  const dog = DOGS.find(d => d.name === dogName);
+  const overlay = document.getElementById('successOverlay');
+  document.getElementById('successDogName').textContent = `🐶 ${dogName} → 신청자님에게!`;
+  document.getElementById('runningDogImg').src = dog.file;
+  document.getElementById('runText').textContent = `🏃‍♂️💨 "${dogName}"가(이) 신나서 달려온다!`;
+  document.getElementById('backBtn').style.display = 'none';
+  overlay.classList.add('show');
+  for (let i = 0; i < 15; i++) {
+    setTimeout(() => {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = ['❤️','💛','💜','🧡','💖','💗'][Math.floor(Math.random()*6)];
+      heart.style.left = Math.random() * 100 + '%';
+      heart.style.top = (50 + Math.random() * 40) + '%';
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 2000);
+    }, i * 100);
+  }
+  setTimeout(() => {
+    // FLASH
+    const flash = document.getElementById('hitFlash');
+    flash.classList.remove('active'); void flash.offsetWidth; flash.classList.add('active');
+    // FIST PUNCH
+    const fc = document.getElementById('fistContainer');
+    const fist = document.getElementById('fist');
+    fc.classList.add('show');
+    fist.classList.remove('punch'); void fist.offsetWidth; fist.classList.add('punch');
+    // SHAKE
+    overlay.classList.add('shake-screen');
+    setTimeout(() => overlay.classList.remove('shake-screen'), 1200);
+    // TEXT
+    const hitEl = document.getElementById('hitText');
+    hitEl.textContent = `👊 ${dogName}: "펀치를 날리며... 나가!"`;
+    hitEl.classList.remove('show'); void hitEl.offsetWidth; hitEl.classList.add('show');
+    // Dog leaves
+    const dogImg = document.getElementById('runningDogImg');
+    setTimeout(() => {
+      dogImg.style.transition = '1.2s';
+      dogImg.style.transform = 'scale(0.2) translateX(300px) translateY(50px)';
+      dogImg.style.opacity = '0';
+    }, 1500);
+    setTimeout(() => {
+      document.getElementById('backBtn').style.display = 'inline-block';
+    }, 3500);
+    setTimeout(() => {
+      fc.classList.remove('show');
+      fist.classList.remove('punch');
+    }, 1000);
+  }, 2200);
+}
+function closeSuccess() {
+  document.getElementById('successOverlay').classList.remove('show');
+  document.querySelectorAll('.heart').forEach(el => el.remove());
+  document.getElementById('hitText').classList.remove('show');
+  document.getElementById('fistContainer').classList.remove('show');
+  document.getElementById('fist').classList.remove('punch');
+  const img = document.getElementById('runningDogImg');
+  img.style.transition = ''; img.style.transform = ''; img.style.opacity = '1';
+}
+document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+renderDogs();
+</script>
+</body>
+</html>
